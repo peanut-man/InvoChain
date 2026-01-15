@@ -202,6 +202,41 @@ InvoChain/
 - CORS configuration
 - Environment variable protection
 
+
+## 🚀 Future Scope
+
+For future phases of development, the following features are planned to make the product enterprise-ready:
+
+### 1. PDF Invoice Generation
+- **Goal**: Enable users to download professional PDF invoices.
+- **Tech**: `puppeteer` or `react-to-pdf`.
+- **Details**: Custom branding, GST compliance layout, and direct download support.
+
+### 2. Email Notifications
+- **Goal**: Engage users outside the dashboard.
+- **Tech**: Sending emails via `SendGrid` or `Nodemailer`.
+- **Triggers**: 
+  - New invoice received.
+  - Payment verified.
+  - Inventory low stock alerts.
+
+### 3. Payment Gateway Integration
+- **Goal**: Automate payments and reconciliation.
+- **Tech**: `Razorpay` or `Stripe` integration.
+- **Flow**: Direct "Pay Now" button on invoice -> Auto-update status to "Paid".
+
+### 4. Advanced Tax Engine (GST)
+- **Goal**: Full tax compliance for Indian B2B market.
+- **Details**: Automated CGST/SGST/IGST calculation based on buyer/seller state.
+
+### 5. Analytics & Reports
+- **Goal**: Provide actionable business insights.
+- **Visuals**: Charts for monthly revenue, top-selling items, and outstanding payments.
+
+### 6. Audit Logs
+- **Goal**: Enhanced security and accountability.
+- **Details**: Track every modification to invoices and inventory with user ID and timestamps.
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
