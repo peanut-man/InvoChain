@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { ToastProvider } from './context/ToastContext';
 import { DarkModeProvider } from './context/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -9,10 +10,14 @@ import Inventory from './pages/Inventory';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Navigation from './components/Navigation';
+import { fetchCurrentUser } from './features/auth/authSlice';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
-  const { user } = useSelector((state) => state.auth);
+  const { user, isAuthReady } = useSelector((state) => state.auth);
+  if (!isAuthReady) {
+    return <div className="flex min-h-[50vh] items-center justify-center text-slate-500">Restoring session...</div>;
+  }
   if (!user) {
     return <Navigate to="/login" replace />;
   }
@@ -20,6 +25,12 @@ const ProtectedRoute = ({ children }) => {
 };
 
 function MainContent() {
+  const dispatch = useDispatch();
+
+  useEffect(() => {
+    dispatch(fetchCurrentUser());
+  }, [dispatch]);
+
   return (
     <div className="min-h-screen bg-slate-50 transition-colors duration-200">
       <Navigation />

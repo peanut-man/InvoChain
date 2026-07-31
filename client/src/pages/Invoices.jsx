@@ -107,15 +107,19 @@ export default function Invoices() {
             dueDate,
         };
 
-        dispatch(createInvoice(invoiceData));
-        showToast('Invoice created!', 'success');
-
-        // Reset
-        setBuyerGstin('');
-        setBuyerPreview(null);
-        setDueDate('');
-        setInvoiceItems([{ description: '', quantity: 1, price: 0, inventoryItem: '' }]);
-        setActiveTab('outgoing'); // Switch to sent view
+        dispatch(createInvoice(invoiceData))
+            .unwrap()
+            .then(() => {
+                showToast('Invoice created!', 'success');
+                setBuyerGstin('');
+                setBuyerPreview(null);
+                setDueDate('');
+                setInvoiceItems([{ description: '', quantity: 1, price: 0, inventoryItem: '' }]);
+                setActiveTab('outgoing');
+            })
+            .catch((error) => {
+                showToast(error, 'error');
+            });
     };
 
     const calculateTotal = (items) => {
@@ -124,8 +128,14 @@ export default function Invoices() {
 
     // Actions
     const handleStatusUpdate = (id, status, paymentStatus) => {
-        dispatch(updateInvoiceStatus({ id, status, paymentStatus }));
-        showToast(`Invoice updated`, 'success');
+        dispatch(updateInvoiceStatus({ id, status, paymentStatus }))
+            .unwrap()
+            .then(() => {
+                showToast('Invoice updated', 'success');
+            })
+            .catch((error) => {
+                showToast(error, 'error');
+            });
     };
 
     const filteredInvoices = invoices.filter(inv => {

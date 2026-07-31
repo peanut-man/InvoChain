@@ -1,91 +1,64 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
-import { getInvoices, reset } from '../features/invoices/invoiceSlice';
+import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
+import invoiceService from '../features/invoices/invoiceService';
 
 export default function Dashboard() {
     const navigate = useNavigate();
-    const dispatch = useDispatch();
     const { user } = useSelector((state) => state.auth);
-    const { invoices, isLoading, isError, message } = useSelector(
-        (state) => state.invoices
-    );
+    const [summary, setSummary] = useState({
+        incomingInvoicesCount: 0,
+        outgoingInvoicesCount: 0,
+        newInvoicesCount: 0,
+        totalRevenue: 0,
+        amountPayable: 0,
+        totalAmountPaid: 0,
+        pendingCount: 0,
+    });
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         if (!user) {
             navigate('/login');
         } else {
-            dispatch(getInvoices());
-        }
+            let active = true;
 
-        return () => {
-            dispatch(reset());
+            invoiceService
+                .getSummary()
+                .then((data) => {
+                    if (active) {
+                        setSummary(data);
+                    }
+                })
+                .catch(() => {
+                    if (active) {
+                        setSummary({
+                            incomingInvoicesCount: 0,
+                            outgoingInvoicesCount: 0,
+                            newInvoicesCount: 0,
+                            totalRevenue: 0,
+                            amountPayable: 0,
+                            totalAmountPaid: 0,
+                            pendingCount: 0,
+                        });
+                    }
+                })
+                .finally(() => {
+                    if (active) {
+                        setLoading(false);
+                    }
+                });
+
+            return () => {
+                active = false;
+            };
         };
     }, [user, navigate, dispatch]);
 
-    const { incomingInvoices, outgoingInvoices, newInvoicesCount, totalRevenue, amountPayable, totalAmountPaid, pendingCount } = useMemo(() => {
-        if (!invoices || !user?._id) return {
-            incomingInvoices: [],
-            outgoingInvoices: [],
-            newInvoicesCount: 0,
-            totalRevenue: 0,
-            amountPayable: 0,
-            totalAmountPaid: 0,
-            pendingCount: 0
-        };
-
-        // Fix: Handle both ObjectId strings and populated objects
-        const incoming = invoices.filter(inv => {
-            const buyerId = inv.buyer?._id || inv.buyer;
-            return buyerId === user._id;
-        });
-
-        const outgoing = invoices.filter(inv => {
-            const sellerId = inv.user?._id || inv.user;
-            return sellerId === user._id;
-        });
-
-        const newInvoices = incoming.filter(inv => inv.status === 'Created').length;
-
-        // Revenue: Sum of Verified payment outgoing invoices (seller view)
-        const revenue = outgoing
-            .filter(inv => inv.paymentStatus === 'Verified')
-            .reduce((acc, inv) => {
-                const total = inv.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-                return acc + total;
-            }, 0);
-
-        // Amount Payable: Sum of Accepted but pending payment incoming invoices (buyer view)
-        const payable = incoming
-            .filter(inv => inv.status === 'Accepted' && inv.paymentStatus === 'Pending')
-            .reduce((acc, inv) => {
-                const total = inv.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-                return acc + total;
-            }, 0);
-
-        // Total Amount Paid: Sum of invoices buyer has paid (Paid or Verified)
-        const amountPaid = incoming
-            .filter(inv => ['Paid', 'Verified'].includes(inv.paymentStatus))
-            .reduce((acc, inv) => {
-                const total = inv.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-                return acc + total;
-            }, 0);
-
-        // Pending: Created invoices that need action
-        const pending = outgoing.filter(inv => inv.status === 'Created').length +
-            incoming.filter(inv => inv.status === 'Created').length;
-
-        return {
-            incomingInvoices: incoming,
-            outgoingInvoices: outgoing,
-            newInvoicesCount: newInvoices,
-            totalRevenue: revenue,
-            amountPayable: payable,
-            totalAmountPaid: amountPaid,
-            pendingCount: pending
-        };
-    }, [invoices, user]);
+    if (loading) {
+        return <div className="p-8 text-slate-500">Loading dashboard...</div>;
+    }
 
     return (
         <div className="space-y-6">
@@ -102,7 +75,7 @@ export default function Dashboard() {
                         </p>
                     </div>
                     {/* Notification Icon */}
-                    {newInvoicesCount > 0 && (
+                    {summary.newInvoicesCount > 0 && (
                         <Link to="/invoices?filter=incoming" className="relative p-2 bg-indigo-50 rounded-full hover:bg-indigo-100 transition-colors">
                             <span className="absolute top-0 right-0 block h-3 w-3 rounded-full ring-2 ring-white bg-red-500"></span>
                             <svg className="h-6 w-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -114,7 +87,7 @@ export default function Dashboard() {
             </header>
 
             {/* Notification Alert */}
-            {newInvoicesCount > 0 && (
+            {summary.newInvoicesCount > 0 && (
                 <div className="bg-blue-50 border-l-4 border-blue-400 p-4">
                     <div className="flex">
                         <div className="flex-shrink-0">
@@ -124,7 +97,7 @@ export default function Dashboard() {
                         </div>
                         <div className="ml-3">
                             <p className="text-sm text-blue-700">
-                                You have {newInvoicesCount} new invoice{newInvoicesCount > 1 ? 's' : ''} waiting for action.
+                                You have {summary.newInvoicesCount} new invoice{summary.newInvoicesCount > 1 ? 's' : ''} waiting for action.
                                 <Link to="/invoices" className="font-medium underline hover:text-blue-600 ml-1">View Invoices</Link>
                             </p>
                         </div>
@@ -145,7 +118,7 @@ export default function Dashboard() {
                             <div className="ml-5 w-0 flex-1">
                                 <dl>
                                     <dt className="text-sm font-medium text-slate-500 truncate">Sent Invoices</dt>
-                                    <dd className="text-3xl font-semibold text-slate-900">{outgoingInvoices.length}</dd>
+                                    <dd className="text-3xl font-semibold text-slate-900">{summary.outgoingInvoicesCount}</dd>
                                 </dl>
                             </div>
                         </div>
@@ -163,7 +136,7 @@ export default function Dashboard() {
                             <div className="ml-5 w-0 flex-1">
                                 <dl>
                                     <dt className="text-sm font-medium text-slate-500 truncate">Received Invoices</dt>
-                                    <dd className="text-3xl font-semibold text-slate-900">{incomingInvoices.length}</dd>
+                                    <dd className="text-3xl font-semibold text-slate-900">{summary.incomingInvoicesCount}</dd>
                                 </dl>
                             </div>
                         </div>
@@ -181,7 +154,7 @@ export default function Dashboard() {
                             <div className="ml-5 w-0 flex-1">
                                 <dl>
                                     <dt className="text-sm font-medium text-slate-500 truncate">Pending Actions</dt>
-                                    <dd className="text-3xl font-semibold text-slate-900">{pendingCount}</dd>
+                                    <dd className="text-3xl font-semibold text-slate-900">{summary.pendingCount}</dd>
                                 </dl>
                             </div>
                         </div>
@@ -197,7 +170,7 @@ export default function Dashboard() {
                             <div className="ml-5 w-0 flex-1">
                                 <dl>
                                     <dt className="text-sm font-medium text-slate-500 truncate">Total Revenue Collected</dt>
-                                    <dd className="text-3xl font-semibold text-slate-900">₹{totalRevenue.toFixed(2)}</dd>
+                                    <dd className="text-3xl font-semibold text-slate-900">₹{Number(summary.totalRevenue).toFixed(2)}</dd>
                                 </dl>
                             </div>
                         </div>
@@ -213,7 +186,7 @@ export default function Dashboard() {
                             <div className="ml-5 w-0 flex-1">
                                 <dl>
                                     <dt className="text-sm font-medium text-slate-500 truncate">Total Amount Paid</dt>
-                                    <dd className="text-3xl font-semibold text-slate-900">₹{totalAmountPaid.toFixed(2)}</dd>
+                                    <dd className="text-3xl font-semibold text-slate-900">₹{Number(summary.totalAmountPaid).toFixed(2)}</dd>
                                 </dl>
                             </div>
                         </div>
@@ -229,7 +202,7 @@ export default function Dashboard() {
                             <div className="ml-5 w-0 flex-1">
                                 <dl>
                                     <dt className="text-sm font-medium text-slate-500 truncate">Amount Payable</dt>
-                                    <dd className="text-3xl font-semibold text-slate-900">₹{amountPayable.toFixed(2)}</dd>
+                                    <dd className="text-3xl font-semibold text-slate-900">₹{Number(summary.amountPayable).toFixed(2)}</dd>
                                 </dl>
                             </div>
                         </div>

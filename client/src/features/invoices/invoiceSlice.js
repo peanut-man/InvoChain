@@ -86,7 +86,10 @@ export const invoiceSlice = createSlice({
     initialState,
     reducers: {
         reset: (state) => {
-            initialState;
+            state.isLoading = false;
+            state.isSuccess = false;
+            state.isError = false;
+            state.message = '';
         },
     },
     extraReducers: (builder) => {

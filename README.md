@@ -5,7 +5,7 @@ A comprehensive MERN stack application for managing invoices, inventory, and bus
 ## 🚀 Features
 
 ### Core Functionality
-- **User Authentication**: Secure JWT-based authentication with HTTP-only cookies
+- **User Authentication**: Secure JWT-based authentication with HTTP-only cookies and session rehydration on app startup
 - **Business Profile Management**: Store business details including GSTIN, address, and contact information
 - **Inventory Management**: Full CRUD operations for inventory items with stock tracking
 - **Invoice Generation**: Create invoices with automatic GSTIN lookup and inventory integration
@@ -27,10 +27,15 @@ A comprehensive MERN stack application for managing invoices, inventory, and bus
   - Amount payable (pending payments)
   - Pending actions requiring attention
 
+### Architecture
+- **Client**: React app with Redux Toolkit state, shared Axios API client, and toast/theme contexts
+- **Server**: Express app organized into controllers, services, middleware, validators, models, and routes
+- **Data Flow**: Controllers are thin, business logic lives in services, and route validation is handled before controller execution
+
 ## 🛠️ Tech Stack
 
 ### Frontend
-- **React** 18.3.1 with Vite
+- **React** with Vite
 - **Redux Toolkit** for state management
 - **React Router** for navigation
 - **Tailwind CSS** for styling
@@ -43,6 +48,9 @@ A comprehensive MERN stack application for managing invoices, inventory, and bus
 - **bcryptjs** for password hashing
 - **cookie-parser** for cookie-based auth
 - **express-validator** for input validation
+
+### Testing
+- **Node test runner** for backend service and validator tests
 
 ## 📦 Installation
 
@@ -68,6 +76,7 @@ npm install
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret_key
+CLIENT_ORIGIN=http://localhost:5173
 NODE_ENV=development
 ```
 
@@ -97,6 +106,11 @@ npm run dev
 
 The frontend will run on `http://localhost:5173`
 
+4. Create `.env` file in client directory if you want to override the default API base URL:
+```env
+VITE_API_URL=http://localhost:5000/api
+```
+
 ## 📊 Usage
 
 ### Getting Started
@@ -112,6 +126,10 @@ The frontend will run on `http://localhost:5173`
 5. **Manage Invoices**:
    - **As Seller**: Track sent invoices, verify payments
    - **As Buyer**: Accept/reject invoices, mark as paid
+
+### Session Behavior
+
+The client restores the current user on startup by calling `GET /api/auth/me`. If the JWT cookie is present and valid, protected routes stay available after a refresh.
 
 ### Invoice Workflow
 
@@ -132,6 +150,10 @@ Seller Verifies Payment
   ↓
 Complete (Status: Paid, Payment: Verified)
 ```
+
+### Dashboard Summary
+
+The dashboard now loads aggregate totals from `GET /api/invoices/summary` instead of reducing every invoice record in the browser.
 
 ## 📁 Project Structure
 
@@ -159,6 +181,9 @@ InvoChain/
     ├── controllers/          # Route controllers
     ├── middleware/           # Custom middleware
     ├── models/               # Mongoose models
+    ├── services/             # Business logic and orchestration
+    ├── validators/           # Request validation rules
+    ├── tests/                # Node test runner suites
     ├── routes/               # API routes
     ├── server.js             # Entry point
     └── package.json
@@ -170,6 +195,7 @@ InvoChain/
 - `POST /api/auth/register` - Register new user
 - `POST /api/auth/login` - Login user
 - `POST /api/auth/logout` - Logout user
+- `GET /api/auth/me` - Get the current authenticated user
 
 ### Inventory
 - `GET /api/inventory` - Get user's inventory
@@ -179,16 +205,20 @@ InvoChain/
 
 ### Invoices
 - `GET /api/invoices` - Get all user's invoices (sent & received)
+- `GET /api/invoices/summary` - Get dashboard totals and counts
 - `POST /api/invoices` - Create new invoice
 - `GET /api/invoices/:id` - Get single invoice
 - `PUT /api/invoices/:id/status` - Update invoice status (accept/reject/pay/verify)
 - `DELETE /api/invoices/:id` - Delete invoice
 - `POST /api/invoices/gstin` - Get buyer details by GSTIN
 
+> Note: There is no generic `PUT /api/invoices/:id` update route. Invoice mutations are limited to explicit status changes and deletion.
+
 ## 🎨 Design Decisions
 
 - **Light Mode Only**: Optimized for business use with clean, professional light theme
 - **Cookie-Based Auth**: Secure HTTP-only cookies for better security
+- **Session Rehydration**: App startup restores auth state from the server
 - **Indian Rupee (₹)**: Currency standardized for Indian market
 - **Real-time Updates**: Redux state management for instant UI updates
 - **Inventory Reservation**: Prevents overselling by reserving stock on invoice creation
@@ -201,6 +231,13 @@ InvoChain/
 - Input validation with express-validator
 - CORS configuration
 - Environment variable protection
+- Backend service/validator test coverage
+
+## Development Notes
+
+- The shared client API helper lives in `client/src/services/api.js` and uses `VITE_API_URL` with a development fallback of `http://localhost:5000/api`.
+- The server CORS allowlist is controlled by `CLIENT_ORIGIN` with a development fallback of `http://localhost:5173`.
+- Backend tests run with `npm test` inside the `server` directory.
 
 
 ## 🚀 Future Scope

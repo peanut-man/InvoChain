@@ -8,8 +8,8 @@ export default function Navigation() {
     const dispatch = useDispatch();
     const { user } = useSelector((state) => state.auth);
 
-    const onLogout = () => {
-        dispatch(logout());
+    const onLogout = async () => {
+        await dispatch(logout());
         dispatch(reset());
         navigate('/login');
     };
